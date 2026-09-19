@@ -23,6 +23,10 @@
         {{ resolution.width }} x {{ resolution.height }}
       </div>
 
+      <div v-if="exifData">
+        <strong>{{ $t("prompts.exifData") }}:</strong> {{ exifData }}
+      </div>
+
       <p v-if="selected.length < 2" :title="modTime">
         <strong>{{ $t("prompts.lastModified") }}:</strong> {{ humanTime }}
       </p>
@@ -167,6 +171,17 @@ export default {
         }
       } else if (this.req && this.req.type === "image") {
         return this.req.resolution;
+      }
+      return null;
+    },
+    exifData: function () {
+      if (this.selectedCount === 1) {
+        const selectedItem = this.req.items[this.selected[0]];
+        if (selectedItem && selectedItem.type === "image") {
+          return selectedItem.exifdata;
+        }
+      } else if (this.req && this.req.type === "image") {
+        return this.req.exifdata;
       }
       return null;
     },

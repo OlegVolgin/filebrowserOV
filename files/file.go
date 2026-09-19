@@ -22,6 +22,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/rwcarlsen/goexif/exif"
+	"github.com/rwcarlsen/goexif/tiff"
+
 	fberrors "github.com/filebrowser/filebrowser/v2/errors"
 	"github.com/filebrowser/filebrowser/v2/rules"
 	"github.com/spf13/afero"
@@ -51,6 +54,7 @@ type FileInfo struct {
 	Token      string            `json:"token,omitempty"`
 	currentDir []os.FileInfo     `json:"-"`
 	Resolution *ImageResolution  `json:"resolution,omitempty"`
+	ExifData   string            `json:"exifdata,omitempty"`
 }
 
 // FileOptions are the options when getting a file info.
@@ -257,6 +261,12 @@ func (i *FileInfo) detectType(modify, saveContent, readHeader bool, calcImgRes b
 			} else {
 				i.Resolution = resolution
 			}
+			exifData, err := getExifData(i.Fs, i.Path)
+			if err != nil {
+				log.Printf("Error getting EXIF data: %v", err)
+			} else {
+				i.ExifData = exifData
+			}
 		}
 		return nil
 	case strings.HasSuffix(mimetype, "pdf"):
@@ -306,6 +316,31 @@ func calculateImageResolution(fSys afero.Fs, filePath string) (*ImageResolution,
 		Width:  config.Width,
 		Height: config.Height,
 	}, nil
+}
+
+type ExifPrinter struct {
+	Text string
+}
+
+func (p *ExifPrinter) Walk(name exif.FieldName, tag *tiff.Tag) error {
+	p.Text += string(name) + ": " + tag.String() + "\n"
+	return nil
+}
+
+func getExifData(fSys afero.Fs, filePath string) (string, error) {
+	file, err := fSys.Open(filePath)
+	if err != nil {
+		return "", err
+	}
+	var printer ExifPrinter
+	exifData, err := exif.Decode(file)
+	if err != nil {
+		return "", err
+	}
+	exifData.Walk(&printer)
+
+	result := printer.Text
+	return result, nil
 }
 
 func (i *FileInfo) readFirstBytes() []byte {
