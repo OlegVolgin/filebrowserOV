@@ -54,7 +54,7 @@ type FileInfo struct {
 	Token      string            `json:"token,omitempty"`
 	currentDir []os.FileInfo     `json:"-"`
 	Resolution *ImageResolution  `json:"resolution,omitempty"`
-	ExifData   string            `json:"exifdata,omitempty"`
+	ExifData   map[string]string `json:"exifdata,omitempty"`
 }
 
 // FileOptions are the options when getting a file info.
@@ -319,27 +319,30 @@ func calculateImageResolution(fSys afero.Fs, filePath string) (*ImageResolution,
 }
 
 type ExifPrinter struct {
-	Text string
+	Text     string
+	exifData map[string]string
 }
 
 func (p *ExifPrinter) Walk(name exif.FieldName, tag *tiff.Tag) error {
-	p.Text += string(name) + ": " + tag.String() + "\n"
+	p.Text += string(name) + ": " + tag.String() + "\r\n"
+	p.exifData[string(name)] = tag.String()
 	return nil
 }
 
-func getExifData(fSys afero.Fs, filePath string) (string, error) {
+func getExifData(fSys afero.Fs, filePath string) (map[string]string, error) {
 	file, err := fSys.Open(filePath)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	var printer ExifPrinter
+	printer.exifData = make(map[string]string)
 	exifData, err := exif.Decode(file)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	exifData.Walk(&printer)
 
-	result := printer.Text
+	result := printer.exifData
 	return result, nil
 }
 

@@ -18,14 +18,22 @@
         <span id="content_length"></span> {{ humanSize }}
       </p>
 
-      <div v-if="resolution">
+      <p v-if="resolution">
         <strong>{{ $t("prompts.resolution") }}:</strong>
         {{ resolution.width }} x {{ resolution.height }}
-      </div>
+      </p>
 
-      <div v-if="exifData">
-        <strong>{{ $t("prompts.exifData") }}:</strong> {{ exifData }}
-      </div>
+      <p v-if="exifData">
+        <strong>{{ $t("prompts.exifData") }}:</strong> 
+        <table>
+          <tbody>
+            <tr v-for="(value, key) in exifData" :key="key">
+              <td>{{ key }}</td>
+              <td>{{ value }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </p>
 
       <p v-if="selected.length < 2" :title="modTime">
         <strong>{{ $t("prompts.lastModified") }}:</strong> {{ humanTime }}
